@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>跨境中文教学 AI 原型</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fb;color:#182338;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+header{padding:42px 8%;background:linear-gradient(120deg,#193b70,#287c9f,#e28b55);color:white}
+header h1{margin:0 0 12px;font-size:34px}
+header p{margin:0;opacity:.9}
+main{max-width:1050px;margin:28px auto;padding:0 20px}
+.tabs{display:flex;gap:12px;margin-bottom:18px}
+.tab{border:0;border-radius:12px;padding:13px 22px;background:white;color:#526075;font-size:16px;cursor:pointer}
+.tab.active{background:#205a86;color:white}
+.card{background:white;border-radius:18px;padding:25px;box-shadow:0 8px 25px #203b5815;margin-bottom:20px}
+label{display:block;font-weight:bold;margin-bottom:10px}
+textarea{width:100%;min-height:120px;border:1px solid #d5dce7;border-radius:12px;padding:14px;font-size:16px;resize:vertical}
+button.action{margin-top:16px;border:0;border-radius:10px;padding:13px 25px;background:#e46d45;color:white;font-size:16px;cursor:pointer}
+.result{margin-top:22px;padding:18px;border-radius:12px;background:#eef7f5;border-left:5px solid #2a9d8f;line-height:1.8;white-space:pre-wrap}
+.evidence{margin-top:18px;padding:15px;border-radius:12px;background:#fff8ed;color:#6f512e;line-height:1.7}
+.badge{display:inline-block;padding:4px 9px;background:#e7eef8;color:#28618b;border-radius:8px;font-size:13px;margin-right:8px}
+.small{color:#718096;font-size:14px;margin-top:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>跨境中文教学 AI 原型</h1>
+<p>基于跨境电商语料的商品标题优化与物流客服回复工具</p>
+</header>
+
+<main>
+<div class="tabs">
+<button class="tab active" onclick="setMode('title',this)">商品标题优化</button>
+<button class="tab" onclick="setMode('service',this)">物流 / 售后客服回复</button>
+</div>
+
+<section class="card">
+<label id="inputLabel">输入商品信息</label>
+<textarea id="input" placeholder="例如：蓝牙耳机，轻巧，降噪，适合运动"></textarea>
+<button class="action" onclick="generate()">生成结果</button>
+<div id="result" class="result">请先输入内容，再点击“生成结果”。</div>
+<div id="evidence" class="evidence"><span class="badge">语料检索</span>等待输入后召回相关语料片段。</div>
+<div class="small">当前原型采用“本地规则模板 + 场景语料提示”的方式生成结果。</div>
+</section>
+</main>
+
+<script>
+let mode="title";
+
+function setMode(next,el){
+  mode=next;
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  el.classList.add("active");
+  document.getElementById("inputLabel").textContent=
+    mode==="title"?"输入商品信息":"输入客户问题";
+  document.getElementById("input").placeholder=
+    mode==="title"
+    ?"例如：蓝牙耳机，轻巧，降噪，适合运动"
+    :"例如：客户说包裹一直没有收到";
+  document.getElementById("result").textContent="请先输入内容，再点击“生成结果”。";
+  document.getElementById("evidence").innerHTML='<span class="badge">语料检索</span>等待输入后召回相关语料片段。';
+}
+
+function generate(){
+  const text=document.getElementById("input").value.trim();
+  if(!text){
+    document.getElementById("result").textContent="请输入内容。";
+    return;
+  }
+  if(mode==="title") makeTitle(text);
+  else makeService(text);
+}
+
+function makeTitle(text){
+  let title=text.replace(/[，,、。；;]/g," ").replace(/\s+/g," ").trim();
+  if(title.includes("蓝牙")&&title.includes("降噪")){
+    title="蓝牙降噪运动耳机，轻巧便携，适合日常使用";
+  }else{
+    const parts=title.split(" ");
+    const product=parts[0]||"跨境电商商品";
+    const features=parts.slice(1,4).join("");
+    title=product+(features?"，"+features:"")+"，适合日常使用";
+  }
+  document.getElementById("result").textContent=title;
+  document.getElementById("evidence").innerHTML=
+    '<span class="badge">标题语料</span>召回：商品名称 + 核心功能 + 使用场景'+
+    '<br>处理建议：突出产品类别、主要卖点和目标使用场景，避免堆叠形容词。';
+}
+
+function makeService(text){
+  let answer;
+  if(/包裹|快递|物流|没收到|未收到|没有收到/.test(text)){
+    answer="您好，很抱歉给您带来不便。我们已经记录您的问题，现在马上为您核查物流信息，并持续跟进包裹状态。查询到最新进展后，我们会第一时间回复您。感谢您的耐心等待。";
+  }else if(/退款|退货|售后/.test(text)){
+    answer="您好，很抱歉给您带来不便。请您提供订单号和相关照片，我们会尽快核查情况，并根据售后流程为您处理。感谢您的理解与耐心等待。";
+  }else{
+    answer="您好，感谢您的咨询。我们已经记录您的问题，会尽快核查订单和物流信息，并在确认后及时回复您。";
+  }
+  document.getElementById("result").textContent=answer;
+  document.getElementById("evidence").innerHTML=
+    '<span class="badge">客服语料</span>召回：表达歉意 + 核查问题 + 承诺跟进'+
+    '<br>教学提示：客服回复应保持礼貌，并明确下一步处理动作。';
+}
+</script>
+</body>
+</html>
